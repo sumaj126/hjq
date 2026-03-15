@@ -1,31 +1,151 @@
 # 移动爱家（原和家亲）Home Assistant 集成
 
-~~本项目正在开发阶段~~ 暂停更新 [#23](https://github.com/XiaoMiku01/hass-hjq/issues/23) , 如果遇到 Bug 请通过 [issue](https://github.com/XiaoMiku01/hass_hjq/issues) 反馈, [这里](https://github.com/XiaoMiku01/hass_hjq/issues/3) 统计一下`可用`/`不可用`的设备  
-本人手中的设备有限, 欢迎其他开发者贡献代码  
+本项目为 Home Assistant 提供移动爱家（原和家亲）智能设备的集成支持。
+
+## 版本说明
+
+### V2 版本（推荐）
+
+V2 版本修复了原版本的核心问题，**强烈推荐使用**。
+
+#### V2 版本改进内容
+
+| 改进项 | 说明 |
+|--------|------|
+| Token 自动刷新 | 当认证过期时自动刷新，无需手动重载集成 |
+| 保活机制优化 | 保活间隔从 20 秒缩短为 15 秒，响应更快 |
+| 连续失败恢复 | 连续 5 次保活失败后自动刷新认证并恢复 |
+| 流地址有效性检测 | 定期检测流地址是否有效，失效自动更新 |
+| 完善的异常处理 | 所有 API 调用都有异常捕获，防止保活循环崩溃 |
+| 重试机制 | 获取流地址失败时自动重试 3 次 |
+| 摄像头信息缓存 | 缓存摄像头信息，减少 API 调用 |
+
+#### V2 版本解决的问题
+
+原版本存在的问题：
+1. **Token 过期导致画面中断** - 认证过期后无法自动刷新，需要手动重载集成
+2. **保活循环崩溃** - 任何 API 调用异常都会导致保活循环停止
+3. **流地址过期无法更新** - 流地址失效后没有检测和更新机制
+4. `async_camera_image` 方法 Bug - 使用了未定义的变量
+
+### 原版本
+
+原版本保留在 `custom_components/hass_hjq/` 目录，但**不推荐使用**。
 
 ## 支持设备
 
--   [x] 手机号密码登录
--   [x] 网络摄像头接入
--   [ ] 智能插座开关接入
--   [ ] 其他设备接入（待定）
--   [ ] 摄像头事件上报
+- [x] 手机号密码登录
+- [x] 网络摄像头接入
+- [ ] 智能插座开关接入
+- [ ] 其他设备接入（待定）
+- [ ] 摄像头事件上报
 
-## 使用方法
+## 安装方法
+
+### 方法一：手动安装（推荐）
 
 1. 使用你选择的工具打开 Home Assistant 配置的目录（你可以在该目录中找到 `configuration.yaml` 文件）。
 2. 如果该目录中没有 `custom_components` 文件夹，则需要创建一个。
-3. 在 `custom_components` 文件夹中，创建一个名为 `hass_hjq` 的新文件夹。
-4. 从该仓库的 `custom_components/hass_hjq/` 目录中下载所有文件。
-5. 将下载的文件放入你刚创建的 `hass_hjq` 文件夹中。
+3. 在 `custom_components` 文件夹中，创建一个名为 `hass_hjq_v2` 的新文件夹。
+4. 从该仓库的 `custom_components/hass_hjq_v2/` 目录中下载所有文件。
+5. 将下载的文件放入你刚创建的 `hass_hjq_v2` 文件夹中。
 6. 重启 Home Assistant。
-7. 在 Home Assistant 的 UI 中，进入 “设置” -> “集成”，点击 “+” 并搜索 “移动爱家（原和家亲）”。
+7. 在 Home Assistant 的 UI 中，进入 "设置" -> "设备与服务"，点击 "添加集成" 并搜索 "移动爱家 V2"。
+
+### 方法二：HACS 安装
+
+1. 打开 HACS -> 集成
+2. 点击右上角三个点 -> 自定义仓库
+3. 仓库地址：`https://github.com/XiaoMiku01/hass-hjq`
+4. 类别：集成
+5. 添加后搜索 "移动爱家 V2" 并安装
+
+## 从旧版本迁移
+
+如果您已经安装了旧版本（`hass_hjq`），可以同时保留两个版本进行对比测试：
+
+1. 安装 V2 版本（按上述方法）
+2. 在集成中添加 "移动爱家 V2"
+3. 将 V2 的摄像头实体添加到仪表板
+4. 观察稳定性，确认无问题后删除旧版本
+
+**注意**：两个版本的实体名称相同，Home Assistant 会自动添加后缀区分（如 `_2`）。
+
+## 配置
+
+### 调试日志
+
+如需查看详细日志，在 `configuration.yaml` 中添加：
+
+```yaml
+logger:
+  logs:
+    custom_components.hass_hjq_v2: debug
+```
+
+日志会显示：
+- Token 刷新过程
+- 保活状态
+- 流地址更新
+- 错误详情
 
 ## 相关问题
 
-1. 和家亲的监控只有网络流, 没有发现 rstp/onvif 本地流
-2. 暂时无法接入 Homekit, 原因可能是网络流只有 h265 编码, 但是 homekit 需要 h264 的视频流 (待解决)  
+1. 和家亲的监控只有网络流，没有发现 RTSP/ONVIF 本地流
+2. 暂时无法接入 HomeKit，原因可能是网络流只有 H.265 编码，但是 HomeKit 需要 H.264 的视频流（待解决）
 
+## 技术实现
+
+### Token 认证流程
+
+```
+用户登录
+    ↓
+get_hjqtoken_passid() → 获取 hjq_token 和 pass_id
+    ↓
+get_video_auth() → 获取视频服务 auth token
+    ↓
+get_camera_info() → 获取摄像头列表（包含 jwtoken）
+    ↓
+get_live_addr() → 获取直播流地址
+```
+
+### 保活机制
+
+```
+启动保活循环
+    ↓
+每 15 秒执行：
+  1. 检查流地址有效性
+  2. 调用 keep_live_addr() 保活
+  3. 失败计数，连续 5 次失败后刷新认证
+    ↓
+检测到 Token 过期
+    ↓
+自动刷新认证（refresh_auth）
+    ↓
+继续保活
+```
+
+## 文件结构
+
+```
+custom_components/hass_hjq_v2/
+├── __init__.py          # 组件初始化
+├── camera.py            # 摄像头实体
+├── config_flow.py       # UI 配置流程
+├── const.py             # 常量定义
+├── hjqapi.py            # API 封装（核心）
+├── manifest.json        # 组件元数据
+├── strings.json         # 国际化字符串
+└── translations/
+    ├── en.json          # 英文翻译
+    └── zh-Hans.json     # 简体中文翻译
+```
+
+## 贡献
+
+欢迎提交 Issue 和 Pull Request！
 
 ## 免责声明（Disclaimer）
 

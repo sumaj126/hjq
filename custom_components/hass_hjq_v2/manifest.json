@@ -1,0 +1,15 @@
+{
+    "domain": "hass_hjq_v2",
+    "name": "移动爱家 V2",
+    "codeowners": ["@XiaoMiku01"],
+    "config_flow": true,
+    "dependencies": ["ffmpeg"],
+    "documentation": "https://github.com/XiaoMiku01/hass-hjq",
+    "homekit": {},
+    "iot_class": "cloud_polling",
+    "issue_tracker": "https://github.com/XiaoMiku01/hass-hjq/issues",
+    "requirements": [],
+    "ssdp": [],
+    "version": "0.2.0",
+    "zeroconf": []
+}
